@@ -1,6 +1,7 @@
 # 📱 Sonothèque — application mobile native (Flutter)
 
-Version **native Android / iOS** de Sonothèque : elle scanne les fichiers audio de l'appareil,
+Version **native Android / iOS** de Sonothèque : elle scanne **toute seule** la bibliothèque
+musicale de l'appareil (aucun choix fichier par fichier), écarte les sons de moins de **1 min 30**,
 lit leurs métadonnées **telles quelles** (tags communs + balises brutes) et les partage en
 **PDF, CSV, Excel, JSON ou TXT**.
 
@@ -11,7 +12,14 @@ conservées (SharedPreferences + pochettes copiées dans le dossier de l'applica
 
 ## ✨ Fonctionnalités
 
-- Sélection multiple de fichiers audio via le sélecteur natif du téléphone
+- **Scan automatique** de la bibliothèque musicale au lancement (MediaStore sur Android,
+  bibliothèque Musique sur iOS) : l'utilisateur n'a rien à sélectionner, il autorise simplement
+  l'accès à sa musique une fois
+- **Filtre de durée : les fichiers de moins de 1 min 30 sont exclus** (jingles, sons courts,
+  notifications) — le nombre de titres ignorés est affiché après chaque scan
+- Scan incrémental : les nouveaux fichiers apparaissent au prochain lancement, les pistes déjà
+  connues sont mises à jour, et une piste retirée à la main ne revient pas
+- Ajout manuel possible en complément (sélecteur natif) pour les fichiers non indexés
   (MP3, FLAC, M4A, OGG, OPUS, WAV, AIFF, APE…)
 - Lecture des tags **100 % Dart** via [`audio_metadata_reader`](https://pub.dev/packages/audio_metadata_reader)
   (ID3v1/v2, Vorbis comments, ilst iTunes, RIFF, APEv2) → aucune dépendance native
@@ -125,7 +133,8 @@ Nécessite un Mac + Xcode + un compte Apple Developer (99 $/an) :
 | Paquet | Rôle |
 | --- | --- |
 | `audio_metadata_reader` | lecture des tags (pur Dart, aucun code natif) |
-| `file_selector` | sélecteur de fichiers natif (paquet officiel Flutter) |
+| `on_audio_query` | scan automatique de la bibliothèque musicale (MediaStore / MPMediaQuery) |
+| `file_selector` | sélecteur de fichiers natif, pour l'ajout manuel (paquet officiel Flutter) |
 | `share_plus` | feuille de partage Android / iOS |
 | `pdf` | génération des PDF |
 | `excel` | génération des classeurs `.xlsx` |

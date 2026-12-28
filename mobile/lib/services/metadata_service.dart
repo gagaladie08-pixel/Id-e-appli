@@ -42,7 +42,7 @@ class MetadataService {
         : file.path.split(Platform.pathSeparator).last;
 
     final expectedSize = await _sizeOf(file);
-    final id = _trackId(fileName, expectedSize);
+    final id = trackId(fileName, expectedSize);
     final extension = _extensionOf(fileName);
 
     Map<String, dynamic> data;
@@ -79,7 +79,66 @@ class MetadataService {
       coverPath: await _saveCover(id, data['picture'] as Uint8List?, data['pictureMime'] as String?),
       rawTags: _rawTagsFrom(data['raw']),
       addedAt: DateTime.now().millisecondsSinceEpoch,
+      path: file.path,
+      fromScan: false,
     );
+  }
+
+  /// Complète une piste (venant du scan automatique) avec les balises réelles
+  /// du fichier : tags natifs, pochette, compositeur, ISRC, débit, etc.
+  static Future<Track> enrich(Track track) async {
+    final path = track.path;
+    if (path == null || path.isEmpty) return track;
+
+    final file = File(path);
+    bool exists;
+    try {
+      exists = await file.exists();
+    } catch (_) {
+      exists = false;
+    }
+    if (!exists) return track;
+
+    Map<String, dynamic> data;
+    try {
+      data = await compute(_parseInIsolate, path);
+    } catch (_) {
+      return track;
+    }
+
+    final rawTags = _rawTagsFrom(data['raw']);
+    final parsedDuration = (data['durationMs'] as int?) ?? 0;
+    final cover = await _saveCover(
+      track.id,
+      data['picture'] as Uint8List?,
+      data['pictureMime'] as String?,
+    );
+
+    return track.copyWith(
+      title: _preferString(data['title'], track.title),
+      artist: _preferString(data['artist'], track.artist),
+      albumArtist: _preferString(data['albumArtist'], track.albumArtist),
+      album: _preferString(data['album'], track.album),
+      genre: _preferString(data['genre'], track.genre),
+      year: _preferString(data['year'], track.year),
+      comment: _preferString(data['comment'], track.comment),
+      composer: _preferString(data['composer'], track.composer),
+      isrc: _preferString(data['isrc'], track.isrc),
+      trackNumber: (data['trackNumber'] as int?) ?? track.trackNumber,
+      trackTotal: (data['trackTotal'] as int?) ?? track.trackTotal,
+      discNumber: (data['discNumber'] as int?) ?? track.discNumber,
+      discTotal: (data['discTotal'] as int?) ?? track.discTotal,
+      durationMs: parsedDuration > 0 ? parsedDuration : track.durationMs,
+      bitrate: (data['bitrate'] as int?) ?? track.bitrate,
+      sampleRate: (data['sampleRate'] as int?) ?? track.sampleRate,
+      coverPath: cover ?? track.coverPath,
+      rawTags: rawTags.isEmpty ? track.rawTags : rawTags,
+    );
+  }
+
+  static String _preferString(Object? parsed, String fallback) {
+    final value = ((parsed as String?) ?? '').trim();
+    return value.isNotEmpty ? value : fallback;
   }
 
   /// Supprime la pochette copiée sur l'appareil.
@@ -151,7 +210,9 @@ class MetadataService {
   }
 
   /// Identifiant stable : même nom de fichier + même taille = même piste.
-  static String _trackId(String fileName, int size) {
+  static String idFor(String fileName, int size) => trackId(fileName, size);
+
+  static String trackId(String fileName, int size) {
     final input = '$fileName::$size';
     var hash = 5381;
     for (final unit in input.codeUnits) {

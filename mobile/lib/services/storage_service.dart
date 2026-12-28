@@ -7,6 +7,7 @@ import '../models/track.dart';
 /// Sauvegarde locale de la bibliothèque (uniquement les métadonnées, jamais l'audio).
 class StorageService {
   static const String _key = 'sonotheque.tracks.v1';
+  static const String _hiddenKey = 'sonotheque.hidden.v1';
 
   Future<List<Track>> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -29,5 +30,17 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
     final payload = jsonEncode(tracks.map((track) => track.toJson()).toList());
     await prefs.setString(_key, payload);
+  }
+
+  /// Identifiants des pistes retirées volontairement : elles ne reviennent pas
+  /// lors des scans suivants.
+  Future<Set<String>> loadHidden() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_hiddenKey) ?? const <String>[]).toSet();
+  }
+
+  Future<void> saveHidden(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_hiddenKey, ids.toList());
   }
 }

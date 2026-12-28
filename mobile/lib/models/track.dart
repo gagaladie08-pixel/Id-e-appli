@@ -13,12 +13,20 @@ class RawTag {
       );
 }
 
+const Object _unset = Object();
+
 /// Métadonnées d'une piste, conservées telles quelles après lecture du fichier.
 class Track {
   final String id;
   final String fileName;
   final int fileSize;
   final String extension;
+
+  /// Chemin du fichier sur l'appareil (permet d'enrichir les tags plus tard).
+  final String? path;
+
+  /// Vrai si la piste vient du scan automatique de la bibliothèque.
+  final bool fromScan;
 
   final String title;
   final String artist;
@@ -67,6 +75,8 @@ class Track {
     required this.coverPath,
     required this.rawTags,
     required this.addedAt,
+    this.path,
+    this.fromScan = false,
   });
 
   String get displayTitle => title.trim().isNotEmpty ? title : fileName;
@@ -86,6 +96,9 @@ class Track {
     return '$discNumber/$discTotal';
   }
 
+  /// Vrai quand les balises brutes ont déjà été lues dans le fichier.
+  bool get isEnriched => rawTags.isNotEmpty;
+
   /// Texte utilisé par la recherche (tous les champs utiles, en minuscules).
   String get searchBlob => [
         title,
@@ -100,11 +113,69 @@ class Track {
         comment,
       ].join(' ').toLowerCase();
 
+  Track copyWith({
+    String? id,
+    String? fileName,
+    int? fileSize,
+    String? extension,
+    String? title,
+    String? artist,
+    String? albumArtist,
+    String? album,
+    String? genre,
+    String? year,
+    String? comment,
+    String? composer,
+    String? isrc,
+    int? trackNumber,
+    int? trackTotal,
+    int? discNumber,
+    int? discTotal,
+    int? durationMs,
+    int? bitrate,
+    int? sampleRate,
+    List<RawTag>? rawTags,
+    int? addedAt,
+    bool? fromScan,
+    Object? path = _unset,
+    Object? coverPath = _unset,
+  }) {
+    return Track(
+      id: id ?? this.id,
+      fileName: fileName ?? this.fileName,
+      fileSize: fileSize ?? this.fileSize,
+      extension: extension ?? this.extension,
+      title: title ?? this.title,
+      artist: artist ?? this.artist,
+      albumArtist: albumArtist ?? this.albumArtist,
+      album: album ?? this.album,
+      genre: genre ?? this.genre,
+      year: year ?? this.year,
+      comment: comment ?? this.comment,
+      composer: composer ?? this.composer,
+      isrc: isrc ?? this.isrc,
+      trackNumber: trackNumber ?? this.trackNumber,
+      trackTotal: trackTotal ?? this.trackTotal,
+      discNumber: discNumber ?? this.discNumber,
+      discTotal: discTotal ?? this.discTotal,
+      durationMs: durationMs ?? this.durationMs,
+      bitrate: bitrate ?? this.bitrate,
+      sampleRate: sampleRate ?? this.sampleRate,
+      coverPath: identical(coverPath, _unset) ? this.coverPath : coverPath as String?,
+      rawTags: rawTags ?? this.rawTags,
+      addedAt: addedAt ?? this.addedAt,
+      fromScan: fromScan ?? this.fromScan,
+      path: identical(path, _unset) ? this.path : path as String?,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'fileName': fileName,
         'fileSize': fileSize,
         'extension': extension,
+        'path': path,
+        'fromScan': fromScan,
         'title': title,
         'artist': artist,
         'albumArtist': albumArtist,
@@ -131,6 +202,8 @@ class Track {
         fileName: (json['fileName'] as String?) ?? '',
         fileSize: (json['fileSize'] as num?)?.toInt() ?? 0,
         extension: (json['extension'] as String?) ?? '',
+        path: json['path'] as String?,
+        fromScan: (json['fromScan'] as bool?) ?? false,
         title: (json['title'] as String?) ?? '',
         artist: (json['artist'] as String?) ?? '',
         albumArtist: (json['albumArtist'] as String?) ?? '',

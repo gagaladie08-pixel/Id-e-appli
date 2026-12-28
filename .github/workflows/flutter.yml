@@ -50,6 +50,40 @@ jobs:
             android/app/src/main/AndroidManifest.xml || true
           sed -i "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
 
+      - name: Autorisations (manifest Android + Info.plist iOS)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          if manifest.exists():
+              text = manifest.read_text()
+              if 'READ_MEDIA_AUDIO' not in text:
+                  perms = (
+                      '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n'
+                      '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" '
+                      'android:maxSdkVersion="32" />\n'
+                      '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" '
+                      'android:maxSdkVersion="28" />\n'
+                  )
+                  text = text.replace('<application', perms + '\n    <application', 1)
+                  manifest.write_text(text)
+                  print('permissions Android ajoutées')
+
+          plist = pathlib.Path('ios/Runner/Info.plist')
+          if plist.exists():
+              text = plist.read_text()
+              if 'NSAppleMusicUsageDescription' not in text:
+                  entry = (
+                      '\t<key>NSAppleMusicUsageDescription</key>\n'
+                      '\t<string>Sonothèque lit les métadonnées de votre bibliothèque '
+                      'musicale. Aucun fichier n’est envoyé sur Internet.</string>\n'
+                  )
+                  text = text.replace('</dict>\n</plist>', entry + '</dict>\n</plist>', 1)
+                  plist.write_text(text)
+                  print('NSAppleMusicUsageDescription ajouté')
+          PY
+
       - name: Vérifications (pub get, analyze, test)
         id: checks
         continue-on-error: true
@@ -67,6 +101,32 @@ jobs:
           echo "PUB=$PUB ANA=$ANA TST=$TST" >> ci.log
           echo "pub=$PUB analyze=$ANA test=$TST"
           if [ "$PUB" -ne 0 ] || [ "$ANA" -ne 0 ] || [ "$TST" -ne 0 ]; then exit 1; fi
+
+      - name: Correctif on_audio_query pour AGP 8 (namespace + compileSdk)
+        run: |
+          python3 - <<'PY'
+          import glob
+          import pathlib
+          import re
+
+          files = glob.glob('/home/runner/.pub-cache/hosted/pub.dev/on_audio_query_android-*/android/build.gradle')
+          for name in files:
+              path = pathlib.Path(name)
+              text = path.read_text()
+              if 'namespace' not in text:
+                  text = text.replace(
+                      'android {',
+                      "android {\n    namespace 'com.lucasjosino.on_audio_query'",
+                      1,
+                  )
+              text = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', text)
+              text = re.sub(r'compileSdk\s+\d+', 'compileSdk 36', text)
+              text = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 21', text)
+              path.write_text(text)
+              print('corrigé :', name)
+          if not files:
+              print('on_audio_query_android introuvable (pub get a-t-il échoué ?)')
+          PY
 
       - name: Icônes de l'application
         if: steps.checks.outcome == 'success'
@@ -177,6 +237,40 @@ jobs:
           cp -R /tmp/proto/android/. ./android/
           cp -R /tmp/proto/ios/. ./ios/
           sed -i '' "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
+
+      - name: Autorisations (manifest Android + Info.plist iOS)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          if manifest.exists():
+              text = manifest.read_text()
+              if 'READ_MEDIA_AUDIO' not in text:
+                  perms = (
+                      '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />\n'
+                      '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" '
+                      'android:maxSdkVersion="32" />\n'
+                      '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" '
+                      'android:maxSdkVersion="28" />\n'
+                  )
+                  text = text.replace('<application', perms + '\n    <application', 1)
+                  manifest.write_text(text)
+                  print('permissions Android ajoutées')
+
+          plist = pathlib.Path('ios/Runner/Info.plist')
+          if plist.exists():
+              text = plist.read_text()
+              if 'NSAppleMusicUsageDescription' not in text:
+                  entry = (
+                      '\t<key>NSAppleMusicUsageDescription</key>\n'
+                      '\t<string>Sonothèque lit les métadonnées de votre bibliothèque '
+                      'musicale. Aucun fichier n’est envoyé sur Internet.</string>\n'
+                  )
+                  text = text.replace('</dict>\n</plist>', entry + '</dict>\n</plist>', 1)
+                  plist.write_text(text)
+                  print('NSAppleMusicUsageDescription ajouté')
+          PY
 
       - name: Dépendances
         run: flutter pub get
