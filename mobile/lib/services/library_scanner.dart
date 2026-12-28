@@ -10,6 +10,12 @@ import 'metadata_service.dart';
 /// sont ignorés automatiquement).
 const int minTrackDurationMs = 90 * 1000;
 
+/// Règle de la bibliothèque : une piste est retenue si sa durée dépasse
+/// 1 min 30 (une durée inconnue — 0 — est acceptée, la lecture des balises
+/// tranchera ensuite).
+bool isLongEnoughForLibrary(int durationMs) =>
+    durationMs <= 0 || durationMs >= minTrackDurationMs;
+
 class DeviceScanResult {
   final List<Track> tracks;
   final int totalFound;
@@ -84,7 +90,9 @@ class DeviceLibraryScanner {
       for (final song in songs) {
         try {
           final duration = song.duration ?? 0;
-          if (duration < minTrackDurationMs) {
+          // Durée inconnue (0) : on garde la piste, la lecture des balises
+          // tranchera plus tard.
+          if (!isLongEnoughForLibrary(duration)) {
             ignored++;
             continue;
           }

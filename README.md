@@ -7,6 +7,9 @@
 > | 🌐 Web / PWA | racine du dépôt | React 19 + TypeScript + Vite |
 > | 📱 Mobile native | [`mobile/`](./mobile) | Flutter (Android + iOS) |
 >
+> La version mobile **scanne toute seule** la bibliothèque musicale du téléphone (aucune
+> sélection fichier par fichier) et **ignore les sons de moins de 1 min 30**.
+>
 > **📲 Installer l'application Android :**
 > **Actions** → dernière exécution *« Flutter — APK & AAB »* → **Artifacts** → `sonotheque-apk`
 > → décompresser → installer `app-release.apk` sur le téléphone.

@@ -191,20 +191,32 @@ class _LibraryScreenState extends State<LibraryScreen> {
         // fichier illisible : on garde les infos du système
       }
 
-      if (buffer.length >= 5 || i == pending.length - 1) {
+      if (buffer.length >= 25 || i == pending.length - 1) {
+        final dropped = <String>[];
         if (mounted) {
           setState(() {
             final map = <String, Track>{for (final item in _tracks) item.id: item};
             map.addAll(buffer);
+            // Une fois la vraie durée connue, on écarte les sons trop courts.
+            for (final id in buffer.keys) {
+              final item = map[id];
+              if (item != null && !isLongEnoughForLibrary(item.durationMs)) {
+                map.remove(id);
+                dropped.add(id);
+              }
+            }
             _tracks = map.values.toList()
               ..sort(
                 (a, b) => a.displayTitle.toLowerCase().compareTo(b.displayTitle.toLowerCase()),
               );
+            _hidden = {..._hidden, ...dropped};
+            _lastIgnored += dropped.length;
             _progressDone = i + 1;
           });
         }
         buffer.clear();
         await _storage.save(_tracks);
+        if (dropped.isNotEmpty) await _storage.saveHidden(_hidden);
       }
     }
 
@@ -261,7 +273,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       final path = files[i].path;
       try {
         final track = await MetadataService.read(File(path));
-        if (track.durationMs > 0 && track.durationMs < minTrackDurationMs) {
+        if (!isLongEnoughForLibrary(track.durationMs)) {
           tooShort++;
         } else if (existing.contains(track.id)) {
           duplicates++;
@@ -522,7 +534,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             if (_tracks.isNotEmpty)
               _BottomBar(
                 count: _tracks.length,
-                onExport: _working ? null : _openExport,
+                onExport: (_scanning || _importing) ? null : _openExport,
                 onScan: _working ? null : () => _scanLibrary(),
               ),
           ],
