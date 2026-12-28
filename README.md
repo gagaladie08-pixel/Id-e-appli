@@ -1,10 +1,17 @@
 # 🎵 Sonothèque
 
 > Ce dépôt contient **deux versions** de Sonothèque :
-> - 🌐 **Web / PWA** — à la racine (React + TypeScript), installable dans le navigateur
-> - 📱 **Mobile native** — dans [`mobile/`](./mobile) (Flutter, Android + iOS, prête pour les stores)
 >
-> ➡️ APK Android : onglet **Actions** → workflow « Flutter — APK & AAB » → artefact `sonotheque-apk`.
+> | Version | Emplacement | Techno |
+> | --- | --- | --- |
+> | 🌐 Web / PWA | racine du dépôt | React 19 + TypeScript + Vite |
+> | 📱 Mobile native | [`mobile/`](./mobile) | Flutter (Android + iOS) |
+>
+> **📲 Installer l'application Android :**
+> **Actions** → dernière exécution *« Flutter — APK & AAB »* → **Artifacts** → `sonotheque-apk`
+> → décompresser → installer `app-release.apk` sur le téléphone.
+>
+> Détails, build local et publication sur les stores : [`mobile/README.md`](./mobile/README.md).
 
 **Scannez vos fichiers musicaux, explorez leurs métadonnées et partagez-les.**
 
