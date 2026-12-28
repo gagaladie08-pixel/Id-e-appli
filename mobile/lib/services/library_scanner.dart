@@ -109,14 +109,14 @@ class DeviceLibraryScanner {
               extension: _extensionOf(fileName, song.fileExtension),
               path: song.data,
               fromScan: true,
-              title: song.title.trim(),
-              artist: (song.artist ?? '').trim(),
+              title: _clean(song.title),
+              artist: _clean(song.artist),
               albumArtist: '',
-              album: (song.album ?? '').trim(),
-              genre: (song.genre ?? '').trim(),
+              album: _clean(song.album),
+              genre: _clean(song.genre),
               year: '',
               comment: '',
-              composer: (song.composer ?? '').trim(),
+              composer: _clean(song.composer),
               isrc: '',
               trackNumber: song.track,
               trackTotal: null,
@@ -145,6 +145,16 @@ class DeviceLibraryScanner {
     } catch (error) {
       return DeviceScanResult(error: error.toString());
     }
+  }
+
+  /// MediaStore renvoie parfois « <unknown> » : on le traite comme vide pour
+  /// laisser l'app afficher « Artiste inconnu » ou le nom du fichier.
+  static String _clean(String? value) {
+    final text = (value ?? '').trim();
+    if (text.isEmpty) return '';
+    final lower = text.toLowerCase();
+    if (lower == '<unknown>' || lower == 'unknown') return '';
+    return text;
   }
 
   static String _fileNameOf(SongModel song) {

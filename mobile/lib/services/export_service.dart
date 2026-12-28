@@ -83,6 +83,15 @@ class ExportService {
     return file;
   }
 
+  /// Type MIME d'un format d'export (utilisé par le stockage natif).
+  static String mimeOf(ExportFormat format) => switch (format) {
+        ExportFormat.pdf => 'application/pdf',
+        ExportFormat.csv => 'text/csv',
+        ExportFormat.xlsx => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ExportFormat.json => 'application/json',
+        ExportFormat.txt => 'text/plain',
+      };
+
   /// Copie le fichier dans le dossier Documents de l'application.
   static Future<File> saveToDocuments(
     ExportFormat format,
@@ -90,10 +99,15 @@ class ExportService {
     String query = '',
   }) async {
     final bytes = await buildBytes(format, tracks, query: query);
+    return saveBytesToDocuments(buildFileName(format), bytes);
+  }
+
+  /// Écrit des octets déjà générés dans le dossier Documents de l'application.
+  static Future<File> saveBytesToDocuments(String fileName, Uint8List bytes) async {
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory('${base.path}/exports');
     if (!await dir.exists()) await dir.create(recursive: true);
-    final file = File('${dir.path}/${buildFileName(format)}');
+    final file = File('${dir.path}/$fileName');
     await file.writeAsBytes(bytes, flush: true);
     return file;
   }

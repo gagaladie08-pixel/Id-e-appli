@@ -84,6 +84,93 @@ jobs:
                   print('NSAppleMusicUsageDescription ajouté')
           PY
 
+      - name: Stockage natif (Téléchargements Android + Fichiers iOS)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          kotlin_template = '''package __PACKAGE__
+
+          import android.content.ContentValues
+          import android.os.Build
+          import android.os.Environment
+          import android.provider.MediaStore
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.io.File
+
+          class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sonotheque/save")
+                      .setMethodCallHandler { call, result ->
+                          if (call.method == "saveToDownloads") {
+                              val name = call.argument<String>("name")
+                              val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                              val bytes = call.argument<ByteArray>("bytes")
+                              if (name == null || bytes == null) {
+                                  result.error("bad_args", "name et bytes sont requis", null)
+                              } else {
+                                  try {
+                                      result.success(writeToDownloads(name, mime, bytes))
+                                  } catch (error: Exception) {
+                                      result.error("save_failed", error.message, null)
+                                  }
+                              }
+                          } else {
+                              result.notImplemented()
+                          }
+                      }
+              }
+
+              private fun writeToDownloads(name: String, mime: String, bytes: ByteArray): String {
+                  val folder = "Sonotheque"
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      val values = ContentValues()
+                      values.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                      values.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                      values.put(
+                          MediaStore.MediaColumns.RELATIVE_PATH,
+                          Environment.DIRECTORY_DOWNLOADS + "/" + folder
+                      )
+                      val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                          ?: throw IllegalStateException("MediaStore a refuse la creation du fichier")
+                      contentResolver.openOutputStream(uri)?.use { stream -> stream.write(bytes) }
+                          ?: throw IllegalStateException("Flux d ecriture indisponible")
+                  } else {
+                      val dir = File(
+                          Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                          folder
+                      )
+                      if (!dir.exists()) dir.mkdirs()
+                      File(dir, name).writeBytes(bytes)
+                  }
+                  return Environment.DIRECTORY_DOWNLOADS + "/" + folder + "/" + name
+              }
+          }
+          '''
+
+          activities = list(pathlib.Path('android').rglob('MainActivity.kt'))
+          for activity in activities:
+              package = re.search(r'package\s+([\w.]+)', activity.read_text()).group(1)
+              activity.write_text(kotlin_template.replace('__PACKAGE__', package))
+              print('MainActivity remplacee :', activity, '->', package)
+
+          plist = pathlib.Path('ios/Runner/Info.plist')
+          if plist.exists():
+              text = plist.read_text()
+              if 'UIFileSharingEnabled' not in text:
+                  extra = (
+                      '\t<key>UIFileSharingEnabled</key>\n\t<true/>\n'
+                      '\t<key>LSSupportsOpeningDocumentsInPlace</key>\n\t<true/>\n'
+                  )
+                  text = text.replace('</dict>\n</plist>', extra + '</dict>\n</plist>', 1)
+                  plist.write_text(text)
+                  print('partage de fichiers iOS active')
+          PY
+
       - name: Vérifications (pub get, analyze, test)
         id: checks
         continue-on-error: true
@@ -283,6 +370,93 @@ jobs:
                   text = text.replace('</dict>\n</plist>', entry + '</dict>\n</plist>', 1)
                   plist.write_text(text)
                   print('NSAppleMusicUsageDescription ajouté')
+          PY
+
+      - name: Stockage natif (Téléchargements Android + Fichiers iOS)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+
+          kotlin_template = '''package __PACKAGE__
+
+          import android.content.ContentValues
+          import android.os.Build
+          import android.os.Environment
+          import android.provider.MediaStore
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import java.io.File
+
+          class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sonotheque/save")
+                      .setMethodCallHandler { call, result ->
+                          if (call.method == "saveToDownloads") {
+                              val name = call.argument<String>("name")
+                              val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                              val bytes = call.argument<ByteArray>("bytes")
+                              if (name == null || bytes == null) {
+                                  result.error("bad_args", "name et bytes sont requis", null)
+                              } else {
+                                  try {
+                                      result.success(writeToDownloads(name, mime, bytes))
+                                  } catch (error: Exception) {
+                                      result.error("save_failed", error.message, null)
+                                  }
+                              }
+                          } else {
+                              result.notImplemented()
+                          }
+                      }
+              }
+
+              private fun writeToDownloads(name: String, mime: String, bytes: ByteArray): String {
+                  val folder = "Sonotheque"
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      val values = ContentValues()
+                      values.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                      values.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                      values.put(
+                          MediaStore.MediaColumns.RELATIVE_PATH,
+                          Environment.DIRECTORY_DOWNLOADS + "/" + folder
+                      )
+                      val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                          ?: throw IllegalStateException("MediaStore a refuse la creation du fichier")
+                      contentResolver.openOutputStream(uri)?.use { stream -> stream.write(bytes) }
+                          ?: throw IllegalStateException("Flux d ecriture indisponible")
+                  } else {
+                      val dir = File(
+                          Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                          folder
+                      )
+                      if (!dir.exists()) dir.mkdirs()
+                      File(dir, name).writeBytes(bytes)
+                  }
+                  return Environment.DIRECTORY_DOWNLOADS + "/" + folder + "/" + name
+              }
+          }
+          '''
+
+          activities = list(pathlib.Path('android').rglob('MainActivity.kt'))
+          for activity in activities:
+              package = re.search(r'package\s+([\w.]+)', activity.read_text()).group(1)
+              activity.write_text(kotlin_template.replace('__PACKAGE__', package))
+              print('MainActivity remplacee :', activity, '->', package)
+
+          plist = pathlib.Path('ios/Runner/Info.plist')
+          if plist.exists():
+              text = plist.read_text()
+              if 'UIFileSharingEnabled' not in text:
+                  extra = (
+                      '\t<key>UIFileSharingEnabled</key>\n\t<true/>\n'
+                      '\t<key>LSSupportsOpeningDocumentsInPlace</key>\n\t<true/>\n'
+                  )
+                  text = text.replace('</dict>\n</plist>', extra + '</dict>\n</plist>', 1)
+                  plist.write_text(text)
+                  print('partage de fichiers iOS active')
           PY
 
       - name: Dépendances

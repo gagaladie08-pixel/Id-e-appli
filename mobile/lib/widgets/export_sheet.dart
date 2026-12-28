@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/track.dart';
 import '../services/export_service.dart';
+import '../services/save_service.dart';
 import '../theme.dart';
 import '../utils/formatters.dart';
 
@@ -53,15 +54,29 @@ class _ExportSheetState extends State<ExportSheet> {
     if (_busy || _selection.isEmpty) return;
     setState(() => _busy = true);
     try {
-      final file = share
-          ? await ExportService.buildFile(_format, _selection, query: widget.query)
-          : await ExportService.saveToDocuments(_format, _selection, query: widget.query);
-
       if (share) {
+        final file = await ExportService.buildFile(_format, _selection, query: widget.query);
         await ExportService.shareFile(file);
-      } else {
-        _toast('Enregistré : ${file.path.split('/').last}');
+        return;
       }
+
+      final bytes = await ExportService.buildBytes(_format, _selection, query: widget.query);
+      final name = ExportService.buildFileName(_format);
+
+      // Android : écrit dans Téléchargements/Sonotheque (visible dans Fichiers).
+      final location = await SaveService.saveToDownloads(
+        name,
+        ExportService.mimeOf(_format),
+        bytes,
+      );
+      if (location != null) {
+        _toast('Enregistré dans $location');
+        return;
+      }
+
+      // iOS (et repli) : dossier Documents de l'app, visible dans Fichiers.
+      await ExportService.saveBytesToDocuments(name, bytes);
+      _toast('Enregistré : $name — dossier « Sonothèque » de l’app Fichiers');
     } catch (_) {
       _toast('Export impossible, réessayez', error: true);
     } finally {
@@ -145,7 +160,9 @@ class _ExportSheetState extends State<ExportSheet> {
                         Expanded(
                           child: Text(
                             '$count ${plural(count, 'piste')} — uniquement les métadonnées, '
-                            'jamais les fichiers audio. ${_format.hint}.',
+                            'jamais les fichiers audio. ${_format.hint}. '
+                            '« Enregistrer » place le fichier dans le dossier '
+                            'Téléchargements du téléphone.',
                             style: const TextStyle(
                               fontSize: 12,
                               height: 1.5,

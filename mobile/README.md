@@ -28,6 +28,9 @@ conservées (SharedPreferences + pochettes copiées dans le dossier de l'applica
 - Pochettes extraites et sauvegardées localement
 - Recherche instantanée, statistiques (pistes, durée, taille)
 - Exports PDF / CSV / Excel (2 feuilles) / JSON / TXT, avec **partage natif** (WhatsApp, mail…)
+- Bouton **Enregistrer** : le fichier exporté arrive dans **`Téléchargements/Sonotheque/`** du
+  téléphone (visible dans l'application Fichiers), sur iOS dans le dossier `Sonothèque` de
+  l'app Fichiers (`UIFileSharingEnabled`)
 - Thème sombre Material 3, interface en français
 
 ## 🚀 Lancer le projet
