@@ -72,16 +72,38 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
         run: |
-          if [ -f ci.log ]; then
-            RAW=$(tail -c 6000 ci.log | sed 's/\\/\\\\/g' | sed 's/"/\\"/g' | awk '{printf "%s\\n", $0}')
-            curl -s -o /dev/null -w "commentaire: %{http_code}\n" \
-              -X POST \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
-              -d "{\"body\": \"### Rapport CI (Android)\\n\\n\`\`\`\\n${RAW}\\n\`\`\`\"}"
-          fi
+          python3 - <<'EOF'
+          import json, os, pathlib, urllib.request
+
+          parts = []
+          for name in ('ci.log', 'build.log'):
+              path = pathlib.Path(name)
+              if path.exists():
+                  text = path.read_text(errors='replace')
+                  parts.append(f"=== {name} (fin) ===\n" + text[-6000:])
+          if not parts:
+              parts.append("(aucun journal disponible)")
+
+          body = "### Rapport CI (Android)\n\n```\n" + "\n\n".join(parts) + "\n```"
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{os.environ['REPO']}/commits/{os.environ['SHA']}/comments",
+              data=json.dumps({"body": body}).encode(),
+              headers={
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req) as response:
+                  print("commentaire publié :", response.status)
+          except Exception as error:
+              print("échec de publication du commentaire :", error)
+          EOF
 
       - name: Échouer si les vérifications échouent
         if: steps.checks.outcome != 'success'
@@ -91,7 +113,7 @@ jobs:
 
       - name: Icônes de l'application
         if: steps.checks.outcome == 'success'
-        run: dart run flutter_launcher_icons || echo "Icône par défaut conservée"
+        run: dart run flutter_launcher_icons 2>&1 | tee -a build.log || echo "Icône par défaut conservée"
 
       - name: Build APK (release)
         if: steps.checks.outcome == 'success'
@@ -99,7 +121,7 @@ jobs:
 
       - name: Build App Bundle (release)
         if: steps.checks.outcome == 'success'
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release 2>&1 | tee -a build.log
 
       - name: Résumé
         if: steps.checks.outcome == 'success'
