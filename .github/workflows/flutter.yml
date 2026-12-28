@@ -109,8 +109,8 @@ jobs:
           path: mobile/build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
-      - name: Publier le rapport en commentaire de commit
-        if: always()
+      - name: Publier le rapport en commentaire de commit (échec)
+        if: failure()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -179,12 +179,12 @@ jobs:
           sed -i '' "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
 
       - name: Dépendances
-        run: |
-          flutter pub get
-          cd ios && pod install --repo-update
+        run: flutter pub get
 
       - name: Build iOS (sans signature)
-        run: flutter build ios --release --no-codesign
+        run: |
+          set -o pipefail
+          flutter build ios --release --no-codesign 2>&1 | tee build-ios.log
 
       - name: Publier le bundle
         uses: actions/upload-artifact@v4
@@ -192,3 +192,33 @@ jobs:
           name: sonotheque-ios-unsigned
           path: mobile/build/ios/iphoneos/Runner.app
           if-no-files-found: warn
+
+      - name: Publier le rapport iOS en commentaire de commit (échec)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, pathlib, urllib.request
+
+          log = pathlib.Path('build-ios.log')
+          tail = log.read_text(errors='replace')[-6000:] if log.exists() else '(pas de journal)'
+          body = "### Rapport CI (iOS)\n\n```\n" + tail + "\n```"
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{os.environ['REPO']}/commits/{os.environ['SHA']}/comments",
+              data=json.dumps({"body": body}).encode(),
+              headers={
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request) as response:
+                  print("commentaire iOS publié :", response.status)
+          except Exception as error:
+              print("échec de publication :", error)
+          EOF

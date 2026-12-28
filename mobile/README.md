@@ -11,7 +11,8 @@ conservées (SharedPreferences + pochettes copiées dans le dossier de l'applica
 
 ## ✨ Fonctionnalités
 
-- Sélection multiple de fichiers audio (MP3, FLAC, M4A, OGG, OPUS, WAV, AIFF, APE…)
+- Sélection multiple de fichiers audio via le sélecteur natif du téléphone
+  (MP3, FLAC, M4A, OGG, OPUS, WAV, AIFF, APE…)
 - Lecture des tags **100 % Dart** via [`audio_metadata_reader`](https://pub.dev/packages/audio_metadata_reader)
   (ID3v1/v2, Vorbis comments, ilst iTunes, RIFF, APEv2) → aucune dépendance native
 - Métadonnées : titre, artiste, artiste album, album, piste/disque, année, genre, compositeur,
@@ -54,8 +55,20 @@ automatiquement, à chaque push :
 | `sonotheque-aab` | `app-release.aab` — pour le Play Store |
 | `sonotheque-ios-unsigned` | `Runner.app` (build macOS, non signé) |
 
-Pour récupérer l'APK : onglet **Actions** du dépôt → dernière exécution
-« Flutter — APK & AAB » → section **Artifacts** → `sonotheque-apk`.
+Pour récupérer l'APK :
+
+1. Ouvrir <https://github.com/gagaladie08-pixel/Id-e-appli/actions>
+2. Cliquer sur la dernière exécution **« Flutter — APK & AAB »** (cercle vert)
+3. En bas de la page, section **Artifacts** → télécharger **`sonotheque-apk`**
+4. Dézipper : vous obtenez `app-release.apk`
+5. Sur le téléphone Android, ouvrir le fichier et autoriser l'installation
+   (« Installer des applications inconnues » pour le navigateur / gestionnaire de fichiers)
+
+L'APK est signé avec la clé de debug : parfait pour installer et tester,
+mais il faut une **clé de signature** pour publier sur le Play Store (voir plus bas).
+
+> Le workflow tourne à chaque push touchant `mobile/`. On peut aussi le lancer à la main
+> depuis l'onglet Actions (**Run workflow**).
 
 ## 🏬 Préparer la publication sur les stores
 
@@ -106,6 +119,18 @@ Pour récupérer l'APK : onglet **Actions** du dépôt → dernière exécution
 Nécessite un Mac + Xcode + un compte Apple Developer (99 $/an) :
 `flutter build ipa --release` après avoir configuré la signature dans Xcode
 (`ios/Runner.xcworkspace`), puis envoi via Transporter / Xcode Organizer.
+
+## 🧰 Dépendances principales
+
+| Paquet | Rôle |
+| --- | --- |
+| `audio_metadata_reader` | lecture des tags (pur Dart, aucun code natif) |
+| `file_selector` | sélecteur de fichiers natif (paquet officiel Flutter) |
+| `share_plus` | feuille de partage Android / iOS |
+| `pdf` | génération des PDF |
+| `excel` | génération des classeurs `.xlsx` |
+| `path_provider` | dossiers temporaires / documents |
+| `shared_preferences` | sauvegarde locale de la bibliothèque |
 
 ## 🧱 Structure
 
