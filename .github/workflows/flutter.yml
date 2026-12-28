@@ -122,6 +122,19 @@ jobs:
               text = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', text)
               text = re.sub(r'compileSdk\s+\d+', 'compileSdk 36', text)
               text = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 21', text)
+              if 'jvmTarget' not in text:
+                  text += (
+                      '\n'
+                      'android {\n'
+                      '    compileOptions {\n'
+                      '        sourceCompatibility JavaVersion.VERSION_17\n'
+                      '        targetCompatibility JavaVersion.VERSION_17\n'
+                      '    }\n'
+                      '    kotlinOptions {\n'
+                      "        jvmTarget = '17'\n"
+                      '    }\n'
+                      '}\n'
+                  )
               path.write_text(text)
               print('corrigé :', name)
           if not files:
