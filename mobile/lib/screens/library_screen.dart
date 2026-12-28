@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../models/track.dart';
@@ -11,6 +11,13 @@ import '../utils/formatters.dart';
 import '../widgets/export_sheet.dart';
 import '../widgets/track_tile.dart';
 import 'track_detail_screen.dart';
+
+const XTypeGroup _audioTypeGroup = XTypeGroup(
+  label: 'Audio',
+  extensions: MetadataService.extensions,
+  mimeTypes: ['audio/*'],
+  uniformTypeIdentifiers: ['public.audio'],
+);
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -91,21 +98,18 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Future<void> _addFiles() async {
     if (_importing) return;
 
-    FilePickerResult? result;
+    List<XFile> selection;
     try {
-      result = await FilePicker.pickFiles(
-        allowMultiple: true,
-        type: FileType.any,
-      );
+      selection = await openFiles(acceptedTypeGroups: const [_audioTypeGroup]);
     } catch (error) {
       _toast('Sélection impossible : $error', error: true);
       return;
     }
 
-    if (result == null || result.files.isEmpty) return;
+    if (selection.isEmpty) return;
 
-    final files = result.files
-        .where((file) => file.path != null && MetadataService.isSupported(file.name))
+    final files = selection
+        .where((file) => file.path.isNotEmpty && MetadataService.isSupported(file.name))
         .toList();
 
     if (files.isEmpty) {
@@ -125,7 +129,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     var failures = 0;
 
     for (var i = 0; i < files.length; i++) {
-      final path = files[i].path!;
+      final path = files[i].path;
       try {
         final track = await MetadataService.read(File(path));
         if (existing.contains(track.id)) {

@@ -70,15 +70,21 @@ jobs:
 
       - name: Icônes de l'application
         if: steps.checks.outcome == 'success'
-        run: dart run flutter_launcher_icons 2>&1 | tee build.log || echo "Icône par défaut conservée"
+        run: |
+          set -o pipefail
+          dart run flutter_launcher_icons 2>&1 | tee build.log || echo "Icône par défaut conservée"
 
       - name: Build APK (release)
         if: steps.checks.outcome == 'success'
-        run: flutter build apk --release 2>&1 | tee -a build.log
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee -a build.log
 
       - name: Build App Bundle (release)
         if: steps.checks.outcome == 'success'
-        run: flutter build appbundle --release 2>&1 | tee -a build.log
+        run: |
+          set -o pipefail
+          flutter build appbundle --release 2>&1 | tee -a build.log
 
       - name: Résumé
         if: steps.checks.outcome == 'success'
@@ -93,7 +99,7 @@ jobs:
         with:
           name: sonotheque-apk
           path: mobile/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Publier l'AAB (Play Store)
         if: steps.checks.outcome == 'success'
@@ -101,7 +107,7 @@ jobs:
         with:
           name: sonotheque-aab
           path: mobile/build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: warn
+          if-no-files-found: error
 
       - name: Publier le rapport en commentaire de commit
         if: always()

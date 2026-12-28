@@ -14,8 +14,8 @@ dependencies:
   # Lecture des tags audio (100 % Dart : MP3/ID3, FLAC, OGG, M4A, WAV, AIFF, APE)
   audio_metadata_reader: ^1.8.1
 
-  # Sélection de fichiers dans le système
-  file_picker: ^11.0.3
+  # Sélection de fichiers dans le système (plugin officiel Flutter)
+  file_selector: ^1.1.0
 
   # Chemins de stockage
   path_provider: ^2.1.4
