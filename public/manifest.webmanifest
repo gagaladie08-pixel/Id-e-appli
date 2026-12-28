@@ -1,0 +1,33 @@
+{
+  "name": "Sonothèque — métadonnées musicales",
+  "short_name": "Sonothèque",
+  "description": "Scannez vos fichiers musicaux, explorez leurs métadonnées et partagez-les en PDF, CSV, Excel, JSON ou texte.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070e",
+  "theme_color": "#0b0b12",
+  "lang": "fr",
+  "categories": ["music", "utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
