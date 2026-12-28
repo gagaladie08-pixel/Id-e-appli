@@ -233,7 +233,7 @@ String _firstValue(List<Map<String, String>> raw, List<String> ids) {
 }
 
 /// Transforme les métadonnées spécifiques à un format en liste de balises « tel quel ».
-List<Map<String, String>> _rawTagsOf(ParserTag tag) {
+List<Map<String, String>> _rawTagsOf(Object? tag) {
   final out = <Map<String, String>>[];
   final seen = <String>{};
 
@@ -332,6 +332,8 @@ List<Map<String, String>> _rawTagsOf(ParserTag tag) {
       add('ISFT', m.encoder);
       add('ICOP', m.copyright);
       add('IPUB', m.publisher);
+    default:
+      break;
   }
 
   return out;
