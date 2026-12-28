@@ -21,7 +21,7 @@ dependencies:
   path_provider: ^2.1.4
 
   # Partage natif (feuille de partage Android / iOS)
-  share_plus: ^13.0.0
+  share_plus: ^12.0.2
 
   # Sauvegarde locale de la bibliothèque
   shared_preferences: ^2.3.2

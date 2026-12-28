@@ -83,6 +83,12 @@ jobs:
               -d "{\"body\": \"### Rapport CI (Android)\\n\\n\`\`\`\\n${RAW}\\n\`\`\`\"}"
           fi
 
+      - name: Échouer si les vérifications échouent
+        if: steps.checks.outcome != 'success'
+        run: |
+          echo "Les vérifications (pub get / analyze / test) ont échoué. Voir le commentaire de commit."
+          exit 1
+
       - name: Icônes de l'application
         if: steps.checks.outcome == 'success'
         run: dart run flutter_launcher_icons || echo "Icône par défaut conservée"
