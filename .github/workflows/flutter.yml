@@ -13,6 +13,9 @@ on:
       - 'mobile/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     name: Android (APK + AAB)
@@ -47,31 +50,60 @@ jobs:
             android/app/src/main/AndroidManifest.xml || true
           sed -i "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
 
-      - name: Dépendances
-        run: flutter pub get
+      - name: Vérifications (pub get, analyze, test)
+        id: checks
+        continue-on-error: true
+        run: |
+          set +e
+          : > ci.log
+          echo "=== flutter --version ===" >> ci.log
+          flutter --version >> ci.log 2>&1
+          echo "=== flutter pub get ===" >> ci.log
+          flutter pub get >> ci.log 2>&1; PUB=$?
+          echo "=== flutter analyze ===" >> ci.log
+          flutter analyze --no-fatal-infos --no-fatal-warnings >> ci.log 2>&1; ANA=$?
+          echo "=== flutter test ===" >> ci.log
+          flutter test >> ci.log 2>&1; TST=$?
+          echo "PUB=$PUB ANA=$ANA TST=$TST" >> ci.log
+          echo "pub=$PUB analyze=$ANA test=$TST"
+          if [ "$PUB" -ne 0 ] || [ "$ANA" -ne 0 ] || [ "$TST" -ne 0 ]; then exit 1; fi
+
+      - name: Publier le rapport en commentaire de commit
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f ci.log ]; then
+            RAW=$(tail -c 6000 ci.log | sed 's/\\/\\\\/g' | sed 's/"/\\"/g' | awk '{printf "%s\\n", $0}')
+            curl -s -o /dev/null -w "commentaire: %{http_code}\n" \
+              -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/commits/${{ github.sha }}/comments" \
+              -d "{\"body\": \"### Rapport CI (Android)\\n\\n\`\`\`\\n${RAW}\\n\`\`\`\"}"
+          fi
 
       - name: Icônes de l'application
+        if: steps.checks.outcome == 'success'
         run: dart run flutter_launcher_icons || echo "Icône par défaut conservée"
 
-      - name: Analyse statique
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
-
-      - name: Tests
-        run: flutter test
-
       - name: Build APK (release)
-        run: flutter build apk --release
+        if: steps.checks.outcome == 'success'
+        run: flutter build apk --release 2>&1 | tee build.log
 
       - name: Build App Bundle (release)
+        if: steps.checks.outcome == 'success'
         run: flutter build appbundle --release
 
       - name: Résumé
+        if: steps.checks.outcome == 'success'
         run: |
           echo "### Sonothèque — artefacts Android" >> "$GITHUB_STEP_SUMMARY"
           ls -lh build/app/outputs/flutter-apk/app-release.apk >> "$GITHUB_STEP_SUMMARY"
           ls -lh build/app/outputs/bundle/release/app-release.aab >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publier l'APK
+        if: steps.checks.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: sonotheque-apk
@@ -79,6 +111,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publier l'AAB (Play Store)
+        if: steps.checks.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: sonotheque-aab
