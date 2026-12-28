@@ -93,7 +93,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
 
     FilePickerResult? result;
     try {
-      result = await FilePicker.platform.pickFiles(
+      result = await FilePicker.pickFiles(
         allowMultiple: true,
         type: FileType.any,
       );
