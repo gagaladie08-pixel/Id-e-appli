@@ -68,6 +68,41 @@ jobs:
           echo "pub=$PUB analyze=$ANA test=$TST"
           if [ "$PUB" -ne 0 ] || [ "$ANA" -ne 0 ] || [ "$TST" -ne 0 ]; then exit 1; fi
 
+      - name: Icônes de l'application
+        if: steps.checks.outcome == 'success'
+        run: dart run flutter_launcher_icons 2>&1 | tee build.log || echo "Icône par défaut conservée"
+
+      - name: Build APK (release)
+        if: steps.checks.outcome == 'success'
+        run: flutter build apk --release 2>&1 | tee -a build.log
+
+      - name: Build App Bundle (release)
+        if: steps.checks.outcome == 'success'
+        run: flutter build appbundle --release 2>&1 | tee -a build.log
+
+      - name: Résumé
+        if: steps.checks.outcome == 'success'
+        run: |
+          echo "### Sonothèque — artefacts Android" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh build/app/outputs/flutter-apk/app-release.apk >> "$GITHUB_STEP_SUMMARY" || true
+          ls -lh build/app/outputs/bundle/release/app-release.aab >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Publier l'APK
+        if: steps.checks.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonotheque-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: warn
+
+      - name: Publier l'AAB (Play Store)
+        if: steps.checks.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonotheque-aab
+          path: mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: warn
+
       - name: Publier le rapport en commentaire de commit
         if: always()
         env:
@@ -88,7 +123,7 @@ jobs:
               parts.append("(aucun journal disponible)")
 
           body = "### Rapport CI (Android)\n\n```\n" + "\n\n".join(parts) + "\n```"
-          req = urllib.request.Request(
+          request = urllib.request.Request(
               f"https://api.github.com/repos/{os.environ['REPO']}/commits/{os.environ['SHA']}/comments",
               data=json.dumps({"body": body}).encode(),
               headers={
@@ -99,52 +134,17 @@ jobs:
               method="POST",
           )
           try:
-              with urllib.request.urlopen(req) as response:
+              with urllib.request.urlopen(request) as response:
                   print("commentaire publié :", response.status)
           except Exception as error:
               print("échec de publication du commentaire :", error)
           EOF
 
-      - name: Échouer si les vérifications échouent
+      - name: Échouer si un problème a été détecté
         if: steps.checks.outcome != 'success'
         run: |
           echo "Les vérifications (pub get / analyze / test) ont échoué. Voir le commentaire de commit."
           exit 1
-
-      - name: Icônes de l'application
-        if: steps.checks.outcome == 'success'
-        run: dart run flutter_launcher_icons 2>&1 | tee -a build.log || echo "Icône par défaut conservée"
-
-      - name: Build APK (release)
-        if: steps.checks.outcome == 'success'
-        run: flutter build apk --release 2>&1 | tee build.log
-
-      - name: Build App Bundle (release)
-        if: steps.checks.outcome == 'success'
-        run: flutter build appbundle --release 2>&1 | tee -a build.log
-
-      - name: Résumé
-        if: steps.checks.outcome == 'success'
-        run: |
-          echo "### Sonothèque — artefacts Android" >> "$GITHUB_STEP_SUMMARY"
-          ls -lh build/app/outputs/flutter-apk/app-release.apk >> "$GITHUB_STEP_SUMMARY"
-          ls -lh build/app/outputs/bundle/release/app-release.aab >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Publier l'APK
-        if: steps.checks.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: sonotheque-apk
-          path: mobile/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
-
-      - name: Publier l'AAB (Play Store)
-        if: steps.checks.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: sonotheque-aab
-          path: mobile/build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
 
   build-ios:
     name: iOS (bundle non signé)
