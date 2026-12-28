@@ -1,5 +1,11 @@
 # 🎵 Sonothèque
 
+> Ce dépôt contient **deux versions** de Sonothèque :
+> - 🌐 **Web / PWA** — à la racine (React + TypeScript), installable dans le navigateur
+> - 📱 **Mobile native** — dans [`mobile/`](./mobile) (Flutter, Android + iOS, prête pour les stores)
+>
+> ➡️ APK Android : onglet **Actions** → workflow « Flutter — APK & AAB » → artefact `sonotheque-apk`.
+
 **Scannez vos fichiers musicaux, explorez leurs métadonnées et partagez-les.**
 
 Sonothèque est une application web mobile (installable, fonctionne hors-ligne) qui lit les

@@ -1,0 +1,26 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.pub-cache/
+.pub/
+flutter_*.png
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Dossiers natifs générés par `flutter create` (CI ou local)
+android/
+ios/
+macos/
+linux/
+windows/
+web/
+
+# Secrets de signature
+android/key.properties
+*.jks
+*.keystore
+
+# Divers
+.DS_Store

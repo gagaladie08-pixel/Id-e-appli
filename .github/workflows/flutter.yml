@@ -1,0 +1,127 @@
+name: Flutter — APK & AAB
+
+on:
+  push:
+    branches:
+      - main
+      - 'arena/**'
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/flutter.yml'
+  pull_request:
+    paths:
+      - 'mobile/**'
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    name: Android (APK + AAB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Générer les dossiers de plateforme Android / iOS
+        run: |
+          flutter create --org com.sonotheque --project-name sonotheque \
+            --platforms=android,ios /tmp/proto
+          mkdir -p android ios
+          cp -R /tmp/proto/android/. ./android/
+          cp -R /tmp/proto/ios/. ./ios/
+          sed -i 's/android:label="sonotheque"/android:label="Sonothèque"/' \
+            android/app/src/main/AndroidManifest.xml || true
+          sed -i "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Icônes de l'application
+        run: dart run flutter_launcher_icons || echo "Icône par défaut conservée"
+
+      - name: Analyse statique
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Tests
+        run: flutter test
+
+      - name: Build APK (release)
+        run: flutter build apk --release
+
+      - name: Build App Bundle (release)
+        run: flutter build appbundle --release
+
+      - name: Résumé
+        run: |
+          echo "### Sonothèque — artefacts Android" >> "$GITHUB_STEP_SUMMARY"
+          ls -lh build/app/outputs/flutter-apk/app-release.apk >> "$GITHUB_STEP_SUMMARY"
+          ls -lh build/app/outputs/bundle/release/app-release.aab >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonotheque-apk
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+      - name: Publier l'AAB (Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonotheque-aab
+          path: mobile/build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+  build-ios:
+    name: iOS (bundle non signé)
+    runs-on: macos-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Générer les dossiers de plateforme
+        run: |
+          flutter create --org com.sonotheque --project-name sonotheque \
+            --platforms=android,ios /tmp/proto
+          mkdir -p android ios
+          cp -R /tmp/proto/android/. ./android/
+          cp -R /tmp/proto/ios/. ./ios/
+          sed -i '' "s/^# platform :ios, .*/platform :ios, '13.0'/" ios/Podfile || true
+
+      - name: Dépendances
+        run: |
+          flutter pub get
+          cd ios && pod install --repo-update
+
+      - name: Build iOS (sans signature)
+        run: flutter build ios --release --no-codesign
+
+      - name: Publier le bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonotheque-ios-unsigned
+          path: mobile/build/ios/iphoneos/Runner.app
+          if-no-files-found: warn
